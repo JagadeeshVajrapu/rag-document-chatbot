@@ -9,6 +9,7 @@ import streamlit as st
 st.set_page_config(page_title="RAG Chatbot", page_icon=":books:")
 
 API_BASE_URL = os.getenv("API_BASE_URL", "http://localhost:8000")
+api_base_url = API_BASE_URL
 
 st.title("RAG Chatbot")
 st.caption("Upload documents, index them, then ask questions grounded in retrieved context.")

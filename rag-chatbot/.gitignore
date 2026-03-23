@@ -5,6 +5,7 @@ __pycache__/
 *.faiss
 *.pkl
 *.db
+data/
 node_modules/
 dist/
 build/

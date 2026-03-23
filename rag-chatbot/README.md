@@ -5,7 +5,12 @@
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.110+-green.svg)](https://fastapi.tiangolo.com/)
 [![Streamlit](https://img.shields.io/badge/Streamlit-1.34+-red.svg)](https://streamlit.io/)
 
-A professional Retrieval-Augmented Generation (RAG) chatbot built with FastAPI, LangChain, and FAISS. Upload documents (PDF/TXT), index them locally, and get accurate answers based solely on your uploaded content.
+A professional Retrieval-Augmented Generation (RAG) chatbot built with FastAPI, LangChain, and FAISS.
+
+Upload documents (PDF/TXT), index them locally, and answer questions using **only retrieved context** from your uploaded content.
+
+If the answer is not found in the provided documents, the API returns:
+`I don’t have enough information from the provided documents.`
 
 ## Features
 
@@ -16,6 +21,10 @@ A professional Retrieval-Augmented Generation (RAG) chatbot built with FastAPI, 
 - **Contextual Responses**: Answers based only on retrieved document context
 - **Web UI**: Bonus Streamlit interface for easy interaction
 - **API-First Design**: RESTful API with FastAPI for integrations
+
+## Unknown Query Handling
+If retrieval does not find enough relevant context, the API returns:
+`I don’t have enough information from the provided documents.`
 
 ## Architecture
 
@@ -76,6 +85,10 @@ rag-chatbot/
    EMBEDDING_PROVIDER=openai  # or huggingface
    OPENAI_API_KEY=your_openai_key
    GROQ_API_KEY=your_groq_key
+
+   # Optional (Groq decommission-safe)
+   GROQ_MODEL=llama3-70b-8192
+   GROQ_MODEL_FALLBACK=llama-3.3-70b-versatile
    ```
 
 ## Usage
@@ -92,6 +105,8 @@ streamlit run streamlit_app.py
 ```
 Access the web interface at `http://localhost:8501`.
 
+> If you see indexing errors, open the Streamlit sidebar and set **Backend URL** to a working FastAPI server (for example: `http://127.0.0.1:8008`).
+
 ### API Endpoints
 - `GET /` - Health check
 - `POST /upload` - Upload a document
@@ -101,8 +116,14 @@ Access the web interface at `http://localhost:8501`.
 
 - **Chunk Size**: 500 characters with 50 overlap
 - **Top K Retrieval**: 3 most similar chunks
-- **Embeddings**: OpenAI `text-embedding-ada-002` or HuggingFace local models
-- **LLMs**: OpenAI GPT models or Groq
+- **Embeddings**: OpenAI (default `text-embedding-3-small`) or HuggingFace local (`HUGGINGFACE_EMBEDDINGS_MODEL`)
+- **LLMs**: OpenAI GPT models or Groq (`GROQ_MODEL`, with retry using `GROQ_MODEL_FALLBACK`)
+
+## Example Outputs
+- In-context question (answer exists in retrieved chunks):
+  - The model answers based on the uploaded text.
+- Out-of-context question (answer not in retrieved chunks):
+  - `I don’t have enough information from the provided documents.`
 
 ## Contributing
 
