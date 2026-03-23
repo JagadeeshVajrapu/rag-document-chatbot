@@ -1,0 +1,2 @@
+This is a test document about FastAPI and RAG.
+It mentions embeddings and FAISS index.

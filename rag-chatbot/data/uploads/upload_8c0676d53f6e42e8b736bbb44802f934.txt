@@ -1,0 +1,1 @@
+RAG docs mention FastAPI and embeddings.
