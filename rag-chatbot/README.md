@@ -1,181 +1,119 @@
-# RAG Chatbot (FastAPI + LangChain + FAISS)
+# RAG Chatbot
 
-This project is an end-to-end Retrieval-Augmented Generation (RAG) chatbot that lets users upload **PDF** and **TXT** documents, index them with embeddings into a **local FAISS vector database**, and answer questions using **only retrieved context** from those documents.
+[![Python](https://img.shields.io/badge/Python-3.8+-blue.svg)](https://www.python.org/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![FastAPI](https://img.shields.io/badge/FastAPI-0.110+-green.svg)](https://fastapi.tiangolo.com/)
+[![Streamlit](https://img.shields.io/badge/Streamlit-1.34+-red.svg)](https://streamlit.io/)
 
-If the retrieved context is insufficient, the API returns:
-`I don’t have enough information from the provided documents.`
+A professional Retrieval-Augmented Generation (RAG) chatbot built with FastAPI, LangChain, and FAISS. Upload documents (PDF/TXT), index them locally, and get accurate answers based solely on your uploaded content.
 
----
+## Features
 
-## RAG Architecture
+- **Document Upload**: Support for PDF and TXT files
+- **Local Vector Storage**: FAISS-based indexing with persistent storage
+- **Flexible Embeddings**: Choose between OpenAI or HuggingFace embeddings
+- **LLM Integration**: Powered by OpenAI GPT or Groq models
+- **Contextual Responses**: Answers based only on retrieved document context
+- **Web UI**: Bonus Streamlit interface for easy interaction
+- **API-First Design**: RESTful API with FastAPI for integrations
 
-1. **Document processing**
-   - Upload a `.pdf` or `.txt` file
-   - Extract text using LangChain document loaders
-   - Split text into overlapping chunks:
-     - `chunk_size = 500`
-     - `chunk_overlap = 50`
+## Architecture
 
-2. **Vector indexing (FAISS)**
-   - Convert each chunk into an embedding (OpenAI or HuggingFace)
-   - Store embeddings in a local FAISS index
-   - Persist the index on disk so future runs can reuse it
-
-3. **Retrieval**
-   - For each user question, embed the query
-   - Perform similarity search in FAISS
-   - Retrieve the top `k = 3` most relevant chunks
-
-4. **Response generation**
-   - Build a prompt that includes:
-     - the user question
-     - the retrieved context chunks
-   - Use an LLM (OpenAI or Groq) to generate an answer
-   - Prompt instruction:
-     > "You are a helpful assistant. Answer only from the provided context. If the answer is not found, say you don't know."
-
-If retrieval gating decides the context is not relevant enough, the API returns the required unknown-context message.
-
----
+1. **Document Processing**: Extract and chunk text from uploaded files
+2. **Vector Indexing**: Generate embeddings and store in FAISS
+3. **Retrieval**: Similarity search for relevant context
+4. **Generation**: LLM generates responses using retrieved context
 
 ## Project Structure
 
-- `app.py` - FastAPI main application (API endpoints)
-- `rag_pipeline.py` - Core RAG logic (load -> split -> retrieve -> generate)
-- `vector_store.py` - Embeddings + FAISS persistence and similarity search
-- `utils.py` - Helpers for environment/config, upload validation, saving files
-- `data/` - Stores uploaded documents and the persisted FAISS index
-- `streamlit_app.py` - Bonus Streamlit UI (upload + chat)
-- `requirements.txt` - Python dependencies
-- `.env.example` - Environment variable template
-
----
-
-## Setup
-
-### 1. Create a virtual environment
-
-```bash
-python -m venv venv
-venv\\Scripts\\activate
+```
+rag-chatbot/
+├── app.py                 # FastAPI application
+├── rag_pipeline.py        # Core RAG logic
+├── vector_store.py        # FAISS vector operations
+├── utils.py               # Utility functions
+├── streamlit_app.py       # Streamlit web UI
+├── requirements.txt       # Dependencies
+├── .env.example           # Environment template
+├── data/                  # Uploaded files and FAISS index
+└── README.md
 ```
 
-### 2. Install dependencies
+## Installation
 
-```bash
-pip install -r requirements.txt
-```
+### Prerequisites
+- Python 3.8+
+- API keys for OpenAI or Groq
 
-### 3. Configure environment variables
+### Setup
+1. Clone the repository:
+   ```bash
+   git clone https://github.com/yourusername/rag-chatbot.git
+   cd rag-chatbot
+   ```
 
-Copy `.env.example` to `.env` and fill in keys:
+2. Create a virtual environment:
+   ```bash
+   python -m venv venv
+   # On Windows:
+   venv\Scripts\activate
+   # On macOS/Linux:
+   source venv/bin/activate
+   ```
 
-```bash
-copy .env.example .env
-```
+3. Install dependencies:
+   ```bash
+   pip install -r requirements.txt
+   ```
 
-Example (OpenAI):
-- `LLM_PROVIDER=openai`
-- `EMBEDDING_PROVIDER=openai`
-- `OPENAI_API_KEY=...`
+4. Configure environment variables:
+   ```bash
+   cp .env.example .env
+   ```
+   Edit `.env` with your API keys:
+   ```env
+   LLM_PROVIDER=openai  # or groq
+   EMBEDDING_PROVIDER=openai  # or huggingface
+   OPENAI_API_KEY=your_openai_key
+   GROQ_API_KEY=your_groq_key
+   ```
 
-Example (Groq):
-- `LLM_PROVIDER=groq`
-- `GROQ_API_KEY=...`
+## Usage
 
----
-
-## Run the API
-
+### Running the API
 ```bash
 uvicorn app:app --reload
 ```
+Visit `http://localhost:8000/docs` for interactive API documentation.
 
-Default server:
-- `http://localhost:8000`
-
-Health check:
-
-```bash
-curl http://localhost:8000/
-```
-
----
-
-## API Usage
-
-### 1) Upload and index a document
-
-```bash
-curl -X POST "http://localhost:8000/upload" ^
-  -H "accept: application/json" ^
-  -F "file=@C:\\path\\to\\your-document.pdf"
-```
-
-Expected response:
-```json
-{
-  "status": "indexed",
-  "source_filename": "your-document.pdf",
-  "saved_path": "data/uploads/upload_<uuid>.pdf",
-  "chunks_added": 42
-}
-```
-
-### 2) Chat with the document corpus
-
-```bash
-curl -X POST "http://localhost:8000/chat" ^
-  -H "Content-Type: application/json" ^
-  -d "{\"question\":\"What does the document say about X?\"}"
-```
-
-Expected response:
-```json
-{
-  "answer": "..."
-}
-```
-
----
-
-## Example Outputs
-
-Assume you upload a PDF containing a section titled **"Installation"**.
-
-1. Question: `How do I install the package?`
-   - Typical answer (grounded in retrieved context):
-     `Run the installer command described in the Installation section...`
-
-2. Question: `What is the capital of France?`
-   - If not found in retrieved chunks, the API returns:
-     `I don’t have enough information from the provided documents.`
-
----
-
-## Bonus: Streamlit UI
-
-Run the Streamlit app:
-
+### Running the Streamlit App
 ```bash
 streamlit run streamlit_app.py
 ```
+Access the web interface at `http://localhost:8501`.
 
-The UI provides:
-- Document upload (PDF/TXT)
-- A chat interface that calls your FastAPI backend
+### API Endpoints
+- `GET /` - Health check
+- `POST /upload` - Upload a document
+- `POST /chat` - Ask a question
 
----
+## Configuration
 
-## Notes / Configuration
+- **Chunk Size**: 500 characters with 50 overlap
+- **Top K Retrieval**: 3 most similar chunks
+- **Embeddings**: OpenAI `text-embedding-ada-002` or HuggingFace local models
+- **LLMs**: OpenAI GPT models or Groq
 
-- Retrieval settings (from `.env`):
-  - `TOP_K` (default `3`)
-  - `MIN_SIMILARITY_SCORE` (default `0.25`)
-  - `SCORE_HIGHER_IS_BETTER` (default `true`)
-  - `DISTANCE_STRATEGY` (default `cosine`)
+## Contributing
 
-- Supported file types:
-  - `.pdf`
-  - `.txt`
+1. Fork the repository
+2. Create a feature branch
+3. Make your changes
+4. Submit a pull request
+
+## License
+
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+
+
 
